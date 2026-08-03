@@ -88,7 +88,7 @@ public partial class HeadlessTest : SceneTree
 		// 4. VMD 动画
 		VMDAnimation vmd = VMDReader.ReadFile(VmdPath);
 		Animation anim = VmdAnimationBuilder.BuildAnimation(vmd, model);
-		Check(anim.GetTrackCount() > 300, $"动画轨道数 {anim.GetTrackCount()}");
+		Check(anim.GetTrackCount() > 200, $"动画轨道数 {anim.GetTrackCount()}");
 		Check(anim.Length > 100, $"动画长度 {anim.Length:F1}s");
 
 		var player = new AnimationPlayer { Name = "AnimationPlayer" };

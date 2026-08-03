@@ -62,7 +62,7 @@ demo.tscn            演示场景（主场景）
 2. **程序构建的 Skeleton3D 必须 `ResetBonePoses()`**，否则未覆盖骨骼 pose=identity 会让蒙皮坍缩（PmxModel._Ready 已处理）。
 3. **BlendShape 必须用 `BlendShapeMode.Relative`**（数组存 delta）。Normalized 模式把数组当绝对顶点坐标解释，权重>0 模型会被拉向原点坍缩。
 4. `res://` 路径不能传给 System.IO，需 `ProjectSettings.GlobalizePath()`；工程内贴图用 ResourceLoader 引用而非内嵌（否则 .tscn 近 1GB）。
-5. 烘焙要给**所有骨骼**生成轨道：无轨道骨骼在父骨运动时可能拿到过期的全局姿势。
+5. 烘焙要给所有非物理骨骼生成轨道：无轨道骨骼在父骨运动时可能拿到过期的全局姿势（物理驱动骨骼由物理每帧写入，不受影响）。
 
 ## 验收测试
 
@@ -72,6 +72,12 @@ Godot_v4.7-stable_mono_win64_console.exe --headless --path . --script res://Test
 # 渲染截图（-- --no-physics 关物理对比，--times= 指定秒数）
 Godot_v4.7-stable_mono_win64_console.exe --path . res://Test/visual_test.tscn -- "--times=0.0,2.0,5.0,10.0"
 ```
+
+## 物理说明
+
+- 物理只在**运行时**生效（编辑器视口/动画时间轴拖动不模拟物理）。
+- 动画烘焙时会排除物理驱动骨骼（刚体 mode1/2 关联骨骼）的轨道：否则 AnimationPlayer 每帧会把物理回写的姿势覆盖回 rest，导致看不到物理效果（mode2 骨骼只保留位置轨道，旋转交给物理）。
+- 开关：`MmdPhysics` 节点的 `PhysicsEnabled`；`SimulateJointSprings` 控制关节弹簧力模拟。
 
 ## 已知限制
 

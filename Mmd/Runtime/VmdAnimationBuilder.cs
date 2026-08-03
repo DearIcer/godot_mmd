@@ -297,13 +297,25 @@ namespace GodotMmd.Mmd.Runtime
                 }
             }
 
-            // Write tracks: dense keys for bones that ever left rest; bones that stay at rest get NO
-            // track at all (Godot falls back to the rest pose for untracked bones — a constant rest
-            // track is equivalent, and fewer tracks keeps the mixer light).
+            // 物理驱动骨骼的轨道排除：
+            // AnimationPlayer 在 idle 阶段每帧写入所有轨道，会把 _physics_process 里物理回写的姿势覆盖掉。
+            // mode1(纯物理) 骨骼：两条轨道都不生成；mode2(物理+骨骼对齐) 骨骼：只生成位置轨道（旋转交给物理）。
+            var physicsFull = new bool[boneCount];
+            var physicsRotOnly = new bool[boneCount];
+            foreach (PMXRigidBody rb in model.rigidBodies)
+            {
+                if (rb.relatedBoneIndex < 0 || rb.relatedBoneIndex >= boneCount)
+                    continue;
+                if (rb.mode == PMXRigidBody.Mode.Dynamic)
+                    physicsFull[rb.relatedBoneIndex] = true;
+                else if (rb.mode == PMXRigidBody.Mode.DynamicBoneAligned && !physicsFull[rb.relatedBoneIndex])
+                    physicsRotOnly[rb.relatedBoneIndex] = true;
+            }
+
             int totalKeyCount = (int)maxFrame + 1;
             for (int i = 0; i < boneCount; ++i)
             {
-                if (!everDeviates[i])
+                if (!everDeviates[i] || physicsFull[i])
                     continue;
                 int keyCount = totalKeyCount;
                 NodePath trackPath = new NodePath(skeletonNodeName + ":" + bones[i].originalName);
@@ -313,6 +325,9 @@ namespace GodotMmd.Mmd.Runtime
                 animation.TrackSetInterpolationType(positionTrack, Animation.InterpolationType.Linear);
                 for (int k = 0; k < keyCount; ++k)
                     animation.PositionTrackInsertKey(positionTrack, k / FrameRate, outPos[i][k]);
+
+                if (physicsRotOnly[i])
+                    continue; // 旋转由物理回写
 
                 int rotationTrack = animation.AddTrack(Animation.TrackType.Rotation3D);
                 animation.TrackSetPath(rotationTrack, trackPath);
