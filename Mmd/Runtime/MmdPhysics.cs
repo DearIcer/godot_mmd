@@ -41,6 +41,9 @@ namespace GodotMmd.Mmd.Runtime
         /// </summary>
         [Export] public bool SimulateJointSprings = true;
 
+        /// <summary>开局预热帧数：此期间动态刚体吸附骨骼并清速度，防止首帧动画未写入导致的爆炸。</summary>
+        [Export] public int WarmupFrames = 15;
+
         /// <summary>临时调试开关：禁用所有角向 limit（隔离 Jolt 稳定性问题）。</summary>
         [Export] public bool NoAngularLimits = false;
 
@@ -113,6 +116,7 @@ namespace GodotMmd.Mmd.Runtime
 
         private bool _initialized;
         private bool _firstStep = true;
+        private int _warmupRemaining;
 
         public override void _Ready()
         {
@@ -138,6 +142,7 @@ namespace GodotMmd.Mmd.Runtime
 
             _initialized = true;
             _firstStep = true;
+            _warmupRemaining = WarmupFrames;
         }
 
         private static PMXModel LoadModel(string path)
@@ -481,10 +486,12 @@ namespace GodotMmd.Mmd.Runtime
                 _animGlobal[i] = p >= 0 ? _animGlobal[p] * local : local;
             }
 
-            // First step: snap every body onto its bone and clear velocities.
-            if (_firstStep)
+            // 预热：动画第一帧在 idle 阶段才写入，而首个物理帧更早——直接吸附会按
+            // 错误的(未动画)姿势初始化，随后 mode0 刚体瞬移带动关节拉伸，导致开局爆炸。
+            // 前 WarmupFrames 个物理帧把动态刚体也持续吸附到骨骼位置并清速度，之后再释放模拟。
+            if (_warmupRemaining > 0)
             {
-                _firstStep = false;
+                _warmupRemaining--;
                 foreach (RigidBodyEntry e in _bodies)
                 {
                     if (e.SkeletonBone >= 0)
@@ -497,8 +504,12 @@ namespace GodotMmd.Mmd.Runtime
                     e.Body.AngularVelocity = Vector3.Zero;
                 }
 
-                // 刚体已吸附到位，用真实变换重建关节局部参考系（NodeA/B 捕获的可能过期）。
-                ReconfigureJoints();
+                if (_firstStep)
+                {
+                    _firstStep = false;
+                    // 刚体已吸附到位，用真实变换重建关节局部参考系（NodeA/B 捕获的可能过期）。
+                    ReconfigureJoints();
+                }
             }
 
             // Step A: drive kinematic (mode 0) bodies from the animated bone pose.
