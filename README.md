@@ -11,6 +11,16 @@
 - **物理**：PMX 刚体（球/盒/胶囊）+ Generic6DOFJoint，三种模式（0 跟随骨骼 / 1 纯物理回写 / 2 物理+骨骼对齐），碰撞分组过滤，关节弹簧力模拟（Jolt 无 6DOF 弹簧参数）。Test/PhysicsVerify.cs 可验证回写（120 帧 376 根布料/头发骨骼被刚体驱动）。
 - **材质透明策略**：diffuse alpha<1 → Alpha 混合；贴图带 alpha（发丝/睫毛镂空）→ AlphaScissor(0.5)；其余 Opaque（避免裙子等大片材质半透明导致层级错乱）。
 
+## 首次克隆 / 换电脑拉取
+
+`.godot/`（导入缓存与构建产物）不入库，新机器上需重建：
+
+1. 安装 **.NET 8 SDK** 与 **Godot 4.7 .NET (mono) 版**编辑器。
+2. 在项目根目录先执行 `dotnet build`（编译出插件与运行时程序集）。
+3. 再打开 Godot 编辑器（或执行 `godot --headless --path . --import`），编辑器会通过 `addons/mmd` 导入插件自动把 `.pmx`/`.vmd` 导入为 `.godot/imported/` 下的 `.scn`/`.res`。
+
+如果**没编译就先打开了编辑器**，会看到 `Failed loading resource: res://小红鸢石英式/....pmx` 之类错误——关掉编辑器，执行 `dotnet build` 后删除 `.godot/` 文件夹再重开即可（或在文件系统面板右键 .pmx/.vmd → 重新导入）。
+
 ## 使用
 
 1. 把 `.pmx`（含贴图目录）与 `.vmd` 放进项目，编辑器自动导入（插件 `addons/mmd` 已启用）：
