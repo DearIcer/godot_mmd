@@ -85,6 +85,16 @@ namespace GodotMmd.Mmd.Runtime
                 skeleton.SetBoneRest(i, new Transform3D(Basis.Identity, ToGodot(local)));
             }
 
+            // 显式把 pose 设为 rest（Godot 4.4+ pose 是绝对 local 覆盖，identity 会让蒙皮坍缩）。
+            // pose 会随 PackedScene 一起保存，编辑器视口（不执行 _Ready）也能正确显示 rest 姿势。
+            for (int i = 0; i < boneCount; ++i)
+            {
+                Transform3D rest = skeleton.GetBoneRest(i);
+                skeleton.SetBonePosePosition(i, rest.Origin);
+                skeleton.SetBonePoseRotation(i, Quaternion.Identity);
+                skeleton.SetBonePoseScale(i, Vector3.One);
+            }
+
             // 全局 rest 自顶向下累乘（带记忆化，父骨索引可能在子骨之后）
             Transform3D[] rests = new Transform3D[boneCount];
             bool[] computed = new bool[boneCount];
