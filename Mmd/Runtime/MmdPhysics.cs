@@ -266,6 +266,8 @@ namespace GodotMmd.Mmd.Runtime
                     AngularDampMode = RigidBody3D.DampMode.Replace,
                     AngularDamp = prb.angularDamping,
                     CanSleep = false,
+                    // 连续碰撞检测：布料刚体小且运动快，防止与腿部等碰撞体隧穿
+                    ContinuousCd = prb.mode != PMXRigidBody.Mode.Kinetic,
                     PhysicsMaterialOverride = new PhysicsMaterial
                     {
                         Bounce = Mathf.Clamp(prb.restitution, 0f, 1f),
@@ -513,13 +515,13 @@ namespace GodotMmd.Mmd.Runtime
             }
 
             // Step A: drive kinematic (mode 0) bodies from the animated bone pose.
+            // 用节点 transform（而非 PhysicsServer 直接传送）：Jolt 会从连续位移推断速度，
+            // 让快速运动的腿部刚体正确推开布料刚体，避免隧穿/穿模。
             foreach (RigidBodyEntry e in _bodies)
             {
                 if (e.Mode != 0 || e.SkeletonBone < 0)
                     continue;
-                PhysicsServer3D.BodySetState(
-                    e.Rid, PhysicsServer3D.BodyState.Transform,
-                    skelWorld * _animGlobal[e.SkeletonBone] * e.Offset);
+                e.Body.GlobalTransform = skelWorld * _animGlobal[e.SkeletonBone] * e.Offset;
             }
 
             // Step B: write back last simulation step's results for mode 1/2 bodies,
@@ -590,12 +592,13 @@ namespace GodotMmd.Mmd.Runtime
                 Transform3D curJoint = j.A.GlobalTransform * j.FrameInA;
                 Transform3D bFrame = j.B.GlobalTransform * j.FrameInB;
 
-                // Translational spring: F = -k * displacement, expressed in the joint frame.
+                // Translational spring: F = -k * displacement - c * relative velocity, in the joint frame.
                 Vector3 disp = curJoint.Basis.Inverse() * (bFrame.Origin - curJoint.Origin);
+                Vector3 relVel = curJoint.Basis.Inverse() * (j.B.LinearVelocity - j.A.LinearVelocity);
                 Vector3 forceJoint = new Vector3(
-                    -j.SpringTranslation.X * disp.X,
-                    -j.SpringTranslation.Y * disp.Y,
-                    -j.SpringTranslation.Z * disp.Z);
+                    -j.SpringTranslation.X * disp.X - j.SpringTranslation.X * 0.1f * relVel.X,
+                    -j.SpringTranslation.Y * disp.Y - j.SpringTranslation.Y * 0.1f * relVel.Y,
+                    -j.SpringTranslation.Z * disp.Z - j.SpringTranslation.Z * 0.1f * relVel.Z);
                 if (forceJoint.LengthSquared() > 0f)
                 {
                     Vector3 forceWorld = curJoint.Basis * forceJoint;
@@ -605,13 +608,14 @@ namespace GodotMmd.Mmd.Runtime
                         j.A.ApplyCentralForce(-forceWorld);
                 }
 
-                // Rotational spring: torque = -k * 0.0064 * rotation error (euler in joint frame).
+                // Rotational spring: torque = -k * 0.0064 * rotation error (ZXY 欧拉，与 MMD/Bullet 一致)。
                 Basis rotError = curJoint.Basis.Inverse() * bFrame.Basis;
-                Vector3 euler = rotError.GetEuler();
+                Vector3 euler = rotError.GetEuler(EulerOrder.Zxy);
+                Vector3 relAngVel = curJoint.Basis.Inverse() * (j.B.AngularVelocity - j.A.AngularVelocity);
                 Vector3 torqueJoint = new Vector3(
-                    -j.SpringRotation.X * AngularSpringScale * euler.X,
-                    -j.SpringRotation.Y * AngularSpringScale * euler.Y,
-                    -j.SpringRotation.Z * AngularSpringScale * euler.Z);
+                    -j.SpringRotation.X * AngularSpringScale * (euler.X + 0.1f * relAngVel.X),
+                    -j.SpringRotation.Y * AngularSpringScale * (euler.Y + 0.1f * relAngVel.Y),
+                    -j.SpringRotation.Z * AngularSpringScale * (euler.Z + 0.1f * relAngVel.Z));
                 if (torqueJoint.LengthSquared() > 0f)
                 {
                     Vector3 torqueWorld = curJoint.Basis * torqueJoint;

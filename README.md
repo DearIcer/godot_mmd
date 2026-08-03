@@ -78,6 +78,8 @@ Godot_v4.7-stable_mono_win64_console.exe --path . res://Test/visual_test.tscn --
 - 物理只在**运行时**生效（编辑器视口/动画时间轴拖动不模拟物理）。
 - 动画烘焙时会排除物理驱动骨骼（刚体 mode1/2 关联骨骼）的轨道：否则 AnimationPlayer 每帧会把物理回写的姿势覆盖回 rest，导致看不到物理效果（mode2 骨骼只保留位置轨道，旋转交给物理）。
 - 开关：`MmdPhysics` 节点的 `PhysicsEnabled`；`SimulateJointSprings` 控制关节弹簧力模拟；`WarmupFrames`（默认 15）控制开局预热——此期间动态刚体吸附骨骼并清速度，防止动画首帧未写入时按错误姿势初始化导致开局爆炸。
+- 防穿模：mode0 跟随刚体用节点 transform 驱动（Jolt 从连续位移推断速度，高速运动的腿能正确推开裙摆，直接传送会隧穿）；动态刚体开启连续碰撞检测（CCD）。
+- 关节弹簧为力模拟（Bullet 电机式弹簧无法 1:1 映射 Jolt），旋转误差用 ZXY 欧拉分解并带阻尼项；若个别模型出现过强回弹，可关闭 `SimulateJointSprings` 仅用关节限位。
 
 ## 已知限制
 

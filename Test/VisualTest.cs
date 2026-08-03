@@ -106,7 +106,7 @@ public partial class VisualTest : Node3D
 			camera.LookAt(new Vector3(-0.29f, 0.8f, -1.56f));
 		}
 		GD.Print($"VisualTest: noPhysics={noPhysics} faceCam={faceCam}");
-		_suffix += (noPhysics ? "_nop" : "") + (faceCam ? "_face" : "");
+		_suffix += (noPhysics ? "_nop" : "") + (System.Array.Exists(args, a => a == "--no-springs") ? "_ns" : "") + (faceCam ? "_face" : "");
 
 		// surface 隐藏调试: --hide=a-b 隐藏 [a,b) 的 surface
 		foreach (string a in args)

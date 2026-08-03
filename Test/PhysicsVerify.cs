@@ -27,6 +27,12 @@ public partial class PhysicsVerify : SceneTree
         }
         var skel = scene.GetNode<Skeleton3D>("Skeleton");
         var physics = scene.GetNode<MmdPhysics>("MmdPhysics");
+        // 统计裙/发刚体的 mode 分布
+        var model2 = PMXReader.ReadFile(PmxPath, false);
+        int m0=0,m1=0,m2=0;
+        foreach (var rb in model2.rigidBodies)
+        { if ((int)rb.mode==0) m0++; else if ((int)rb.mode==1) m1++; else m2++; }
+        GD.Print($"PHY: mode分布 跟随={m0} 纯物理={m1} 物理+对齐={m2}");
         Root.AddChild(scene);
         await ToSignal(this, SignalName.PhysicsFrame);
 
