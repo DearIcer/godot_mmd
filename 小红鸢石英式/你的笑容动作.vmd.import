@@ -1,0 +1,15 @@
+[remap]
+
+importer="godot_mmd.vmd"
+type="Animation"
+uid="uid://dgdew801svxer"
+path="res://.godot/imported/你的笑容动作.vmd-489198cd4d02fa85275afd99fef92042.res"
+
+[deps]
+
+source_file="res://小红鸢石英式/你的笑容动作.vmd"
+dest_files=["res://.godot/imported/你的笑容动作.vmd-489198cd4d02fa85275afd99fef92042.res"]
+
+[params]
+
+model/pmx_path=""

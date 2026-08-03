@@ -1,0 +1,37 @@
+[gd_scene load_steps=5 format=3 uid="uid://d1mmdemoscene"]
+
+[ext_resource type="PackedScene" path="res://小红鸢石英式/泠鸢小红鸢正式版.pmx" id="1_model"]
+[ext_resource type="Animation" path="res://小红鸢石英式/你的笑容动作.vmd" id="2_anim"]
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_1"]
+_data = {
+&"vmd": ExtResource("2_anim")
+}
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.25, 0.28, 0.35, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.9, 0.9, 0.9, 1)
+ambient_light_energy = 0.8
+
+[node name="Demo" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0.6428, 0.766, 0, 0.766, -0.6428, 0, 1.5, 0)
+light_energy = 1.2
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(-0.9906, 0, 0, 0, 0.98022, 0.13768, 0, 0.13867, -0.99034, -0.29, 1.35, -4.76)
+current = true
+
+[node name="PmxModel" parent="." instance=ExtResource("1_model")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="PmxModel"]
+libraries = {
+&"": SubResource("AnimationLibrary_1")
+}
+autoplay = &"vmd"

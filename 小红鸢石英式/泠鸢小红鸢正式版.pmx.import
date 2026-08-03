@@ -1,0 +1,15 @@
+[remap]
+
+importer="godot_mmd.pmx"
+type="PackedScene"
+uid="uid://bx5prbnsn0ui5"
+path="res://.godot/imported/泠鸢小红鸢正式版.pmx-e208702c00478b181d970bfd683d4090.scn"
+
+[deps]
+
+source_file="res://小红鸢石英式/泠鸢小红鸢正式版.pmx"
+dest_files=["res://.godot/imported/泠鸢小红鸢正式版.pmx-e208702c00478b181d970bfd683d4090.scn"]
+
+[params]
+
+physics/enabled=true

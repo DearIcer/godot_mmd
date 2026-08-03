@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://b1mmdvisualtest"]
+
+[ext_resource type="Script" path="res://Test/VisualTest.cs" id="1"]
+
+[node name="VisualTest" type="Node3D"]
+script = ExtResource("1")
